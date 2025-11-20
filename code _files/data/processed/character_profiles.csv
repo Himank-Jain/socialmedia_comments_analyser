@@ -1,0 +1,16 @@
+character,total_comments,top_emotion,top_archetype,avg_emotion_score,joy_count,anger_count,sadness_count,neutral_count
+Luffy,79,neutral,other,0.38987341772151896,8,0,0,70
+Saitama,68,neutral,other,0.375,20,3,0,44
+Ichigo,57,neutral,other,0.47894736842105257,0,0,0,57
+Naruto,59,neutral,other,0.388135593220339,9,0,0,50
+Rem,30,neutral,other,0.3199999999999998,6,0,3,21
+Zoro,18,neutral,other,0.39999999999999997,3,3,0,12
+Sanji,17,neutral,other,0.3411764705882353,3,3,3,8
+Rukia,23,neutral,other,0.42173913043478256,3,0,3,17
+Aizen,24,neutral,other,0.45,6,0,0,18
+Sasuke,15,neutral,other,0.44000000000000006,0,0,0,15
+Sakura,24,neutral,other,0.5,0,0,0,24
+Genos,15,neutral,other,0.38,6,0,0,9
+character,33,neutral,other,0.24545454545454545,6,0,0,27
+protagonist,30,neutral,other,0.3499999999999999,12,3,0,15
+villain,21,neutral,other,0.4285714285714285,3,0,0,18
