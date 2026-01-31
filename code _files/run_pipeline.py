@@ -49,12 +49,34 @@ HEADERS = {
 }
 
 TARGETS = {
-    "anime": ["Luffy", "Saitama", "Ichigo", "Naruto", "Rem"],
-    "OnePiece": ["Luffy", "Zoro", "Sanji"],
-    "bleach": ["Ichigo", "Rukia", "Aizen"],
-    "naruto": ["Naruto", "Sasuke", "Sakura"],
-    "OnePunchMan": ["Saitama", "Genos"],
-    "CharacterRant": ["character", "protagonist", "villain"],
+    # General and large communities
+    "anime": ["Luffy", "Naruto", "Saitama", "Ichigo", "Rem", "Goku", "Deku", "Shinra", "Nami", "Father", "Thorfin", "Killua", "Edward Elric", "Eren", "Ervin", "Mikasa", "Armin", "Yami", "Astra", "Yuno", "Kaguya", "Rin"],
+    # Memes and humor sources
+    "Animemes": ["Luffy", "Saitama", "Naruto", "Ichigo", "Shinra", "Nami", "Thorfin"],
+    "wholesomeanimemes": ["Rem", "Nami"],
+    "goodanimemes": ["Saitama", "Naruto"],
+    # Art and creativity
+    "animeart": ["Rem", "Shinra", "Kaguya"],
+    "AnimeSketch": ["Saitama", "Ichigo"],
+    # Series-specific active communities
+    "OnePiece": ["Luffy", "Zoro", "Sanji", "Nami"],
+    "Naruto": ["Naruto", "Sasuke", "Sakura"],
+    "BokuNoHeroAcademia": ["Deku", "All Might", "Bakugo"],
+    "dbz": ["Goku", "Vegeta"],
+    "BlackClover": ["Asta"],
+    "JuJutsuKaisen": ["Yuji", "Gojo"],
+    "SailorMoon": ["Usagi", "Sailor Moon"],
+    "AttackOnTitan": ["Eren", "Mikasa", "Armin", "Ervin"],
+    "Vinland": ["Thorfin", "Father"],
+    "HunterXHunter": ["Killua"],
+    "FullmetalAlchemist": ["Edward Elric"],
+    "BlackClover": ["Yami"],
+    "TwinStar": ["Astra"],
+    "BlackClover": ["Yuno"],
+    "Kaguya_sama": ["Kaguya"],
+    "FateStayNight": ["Rin"],
+    "Saitama": ["Saitama", "Genos"],
+    "Evangelion": ["Shinra"],
 }
 
 def get_reddit_search_url(subreddit, query, sort="top", time_period="month"):
@@ -95,12 +117,59 @@ def parse_reddit_page(html, subreddit):
                 author_elem = container.find('a', href=re.compile(r'^/user/'))
                 if author_elem:
                     author = author_elem.get_text(strip=True)
-                score_elem = container.find(string=re.compile(r'^\d+\s*votes?'))
-                if score_elem:
+
+                # Robust score extraction: try multiple heuristics because Reddit markup varies
+                score = None
+                # 1) Look for explicit data-score attributes (some comment containers include this)
+                score_attr = None
+                try:
+                    for tag in container.find_all(True):
+                        if tag.has_attr('data-score'):
+                            score_attr = tag['data-score']
+                            break
+                except Exception:
+                    score_attr = None
+                if score_attr is not None:
                     try:
-                        score = int(score_elem.split()[0])
+                        score = int(score_attr)
                     except:
-                        score = 0
+                        score = None
+
+                # 2) Look for nearby text like '123 points', '123 upvotes', '123 votes'
+                if score is None:
+                    text_blob = container.get_text(separator=' ', strip=True)
+                    m = re.search(r"(\d{1,6})\s*(points|point|upvotes|upvote|votes|vote)", text_blob, re.IGNORECASE)
+                    if m:
+                        try:
+                            score = int(m.group(1))
+                        except:
+                            score = None
+
+                # 3) Look for bullet patterns '• 123' or standalone numbers near bullets
+                if score is None:
+                    m2 = re.search(r'•\s*(\d{1,6})', container.get_text())
+                    if m2:
+                        try:
+                            score = int(m2.group(1))
+                        except:
+                            score = None
+
+                # 4) Fallback: search for any small integer in short spans
+                if score is None:
+                    try:
+                        for span in container.find_all(['span', 'div']):
+                            s = span.get_text(strip=True)
+                            if len(s) < 8:
+                                mm = re.match(r'^(\d{1,6})$', s)
+                                if mm:
+                                    score = int(mm.group(1))
+                                    break
+                    except Exception:
+                        pass
+
+                # Final fallback to 0
+                if score is None:
+                    score = 0
                 if not comment_id:
                     comment_id = f"scraped_{hash(str(comment_text))}"
                 if comment_text and len(comment_text) > 10:
@@ -171,11 +240,19 @@ def scrape_direct_threads(subreddit, character, num_threads=3):
                 for elem in thread_soup.find_all(['p', 'div'], recursive=True):
                     text = elem.get_text(strip=True)
                     if len(text) > 20 and character.lower() in text.lower():
+                        # Attempt to extract score from nearby text in thread
+                        score_val = 0
+                        try:
+                            m = re.search(r"(\d{1,6})\s*(points|point|upvotes|upvote|votes|vote)", thread_html or '', re.IGNORECASE)
+                            if m:
+                                score_val = int(m.group(1))
+                        except Exception:
+                            score_val = 0
                         comments.append({
                             'comment_id': f"scraped_thread_{hash(text)}",
                             'author': '[scraped]',
                             'body': text[:500],
-                            'score': 0,
+                            'score': score_val,
                             'subreddit': subreddit,
                             'character_query': character,
                             'source': 'beautifulsoup_web_scrape',
@@ -366,14 +443,38 @@ try:
         "rem": "Rem",
         "zoro": "Zoro",
         "sanji": "Sanji",
+        "sasuke": "Sasuke",
+        "sakura": "Sakura",
+        "shin": "Shin",
+        "shinra": "Shinra",
+        "nami": "Nami",
+        "father": "Father",
+        "thorfin": "Thorfin",
+        "killua": "Killua",
+        "edward elric": "Edward Elric",
+        "eren": "Eren",
+        "ervin": "Ervin",
+        "erwin": "Erwin",
+        "mikasa": "Mikasa",
+        "armin": "Armin",
+        "yami": "Yami",
+        "astra": "Astra",
+        "yuno": "Yuno",
+        "kaguya": "Kaguya",
+        "rin": "Rin",
+        "all might": "All Might",
+        "bakugo": "Bakugo",
+        "goku": "Goku",
+        "vegeta": "Vegeta",
+        "deku": "Deku",
+        "asta": "Asta",
+        "yuji": "Yuji",
+        "gojo": "Gojo",
+        "usagi": "Usagi",
+        "sailor moon": "Sailor Moon",
+        "genos": "Genos",
         "rukia": "Rukia",
         "aizen": "Aizen",
-        "sakura": "Sakura",
-        "genos": "Genos",
-        "sasuke": "Sasuke",
-        "character": "character",
-        "protagonist": "protagonist",
-        "villain": "villain",
     }
     
     df["canonical_character"] = df["character_query"].str.lower().map(char_mapping).fillna(df["character_query"])
@@ -403,7 +504,7 @@ except Exception as e:
     sys.exit(1)
 
 # ============================================================================
-# PHASE 2D: EXPORT ANNOTATION SAMPLE
+# PHASE 2D:  ANNOTATION SAMPLE
 # ============================================================================
 print("\n" + "="*70)
 print("PHASE 2D: EXPORT ANNOTATION SAMPLE")
@@ -588,6 +689,9 @@ try:
             "top_emotion": char_df["emotion"].mode()[0] if len(char_df) > 0 else "neutral",
             "top_archetype": char_df["pred_archetype"].mode()[0] if len(char_df) > 0 else "other",
             "avg_emotion_score": char_df["emotion_score"].mean(),
+            # New score metrics aggregated from scraped comment 'score'
+            "total_score": int(char_df["score"].sum()) if "score" in char_df.columns else 0,
+            "avg_score": float(char_df["score"].mean()) if "score" in char_df.columns else 0.0,
             "joy_count": (char_df["emotion"] == "joy").sum(),
             "anger_count": (char_df["emotion"] == "anger").sum(),
             "sadness_count": (char_df["emotion"] == "sadness").sum(),
